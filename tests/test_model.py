@@ -17,6 +17,8 @@ class TestSentiment(unittest.TestCase):
             NaiveBayes().fit([("good", 1)])
         with self.assertRaises(ValueError):
             NaiveBayes(math.nan)
+        with self.assertRaises(ValueError):
+            NaiveBayes().fit([("good", 1.0)])
 
     def test_temperature_preserves_direction(self):
         self.assertGreater(calibrate(3, 2), 0.5)

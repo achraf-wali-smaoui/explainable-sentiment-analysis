@@ -1,13 +1,23 @@
 # Explainable sentiment analysis
 
-A small binary multinomial naive Bayes classifier with additive token-level log-odds explanations and temperature scaling. An optional pretrained transformer interface provides batched inference and word-deletion sensitivity. The synthetic sample does not establish sentiment accuracy or calibration.
+See which words drive a binary sentiment prediction with multinomial naive Bayes. The explanation adds each known token's log-odds contribution to the prior. The optional transformer path measures something different: how much a selected label's probability drops when one word is removed.
 
 ```text
 labelled documents → token counts → log-odds contributions → probability
 ```
 
-Install with `python -m pip install .`, run `python examples/demo.py`, and test with `python -m unittest discover -s tests`. Fit temperature only using held-out calibration data; a chosen temperature is not a calibration guarantee. Unknown words are ignored.
+With Python 3.10 or newer:
+
+```sh
+python -m pip install .
+python examples/demo.py
+python -m unittest discover -s tests
+```
+
+The four-document example returns a positive-class probability of 0.8571 for “good helpful delivery”. “Delivery” contributes zero log-odds because it occurs equally often in both classes. This checks the explanation arithmetic, not sentiment accuracy. The bag-of-words model ignores unknown words and does not model word order or negation. Temperature scaling takes a supplied temperature; fit that value on separate calibration data if calibrated scores matter.
 
 Reference: [Guo et al., calibration of modern neural networks](https://arxiv.org/abs/1706.04599).
 
-Install optional inference dependencies with `python -m pip install ".[transformer]"`. Run `python examples/local_transformer.py` to exercise batching, checkpoint loading and deletion on a tiny randomly initialized BERT generated locally. This checks execution, not accuracy. Instantiate `TransformerClassifier(model_id, revision)` with a trusted model and a pinned commit revision for real inference. Only safetensors weights are loaded. Model files must be acquired separately under their own license. Deletion sensitivity is not a causal explanation and may reflect tokenization artifacts.
+Install the transformer extra with `python -m pip install ".[transformer]"`, then run `python examples/local_transformer.py`. It loads a tiny, locally generated BERT checkpoint and verifies that a two-text batch and a two-word deletion example return the expected output shapes. Random weights make it an execution check only.
+
+For real inference, pass a trusted model ID and pinned revision to `TransformerClassifier`. The loader requires safetensors weights and leaves remote code disabled. Model files are acquired separately under their own license. Deletion scores are sensitive to tokenization and truncation; they are not causal explanations.

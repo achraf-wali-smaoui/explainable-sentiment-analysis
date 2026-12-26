@@ -19,16 +19,21 @@ class TransformerClassifier:
         self.max_length = max_length
 
     def predict(self, texts, temperature=1.0):
+        """Return a probability row per input in the model's label order."""
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError("temperature must be finite and positive")
+        if isinstance(texts, str):
+            raise TypeError("pass a batch of strings, not a single string")
+        texts = list(texts)
         if not texts:
             return []
-        inputs = self.tokenizer(list(texts), padding=True, truncation=True,
+        inputs = self.tokenizer(texts, padding=True, truncation=True,
                                 max_length=self.max_length, return_tensors="pt")
         with torch.inference_mode():
             return torch.softmax(self.model(**inputs).logits / temperature, dim=-1).tolist()
 
     def deletion_scores(self, text, label_index):
+        """Measure the chosen label's probability drop after deleting each word."""
         words = text.split()
         if len(words) > self.max_length:
             raise ValueError("too many words for one deletion batch")

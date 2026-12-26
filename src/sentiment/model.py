@@ -1,3 +1,5 @@
+"""Multinomial naive Bayes with additive token log-odds."""
+
 import math
 import re
 from collections import Counter
@@ -8,6 +10,7 @@ def tokens(text):
 
 
 class NaiveBayes:
+    """Fit a binary bag-of-words classifier with additive smoothing."""
     def __init__(self, alpha=1.0):
         if not math.isfinite(alpha) or alpha <= 0:
             raise ValueError("alpha must be positive and finite")
@@ -19,7 +22,7 @@ class NaiveBayes:
     def fit(self, examples):
         counts, documents, vocabulary = [Counter(), Counter()], [0, 0], set()
         for text, label in examples:
-            if label not in (0, 1):
+            if not isinstance(label, int) or label not in (0, 1):
                 raise ValueError("binary labels required")
             words = tokens(text)
             counts[label].update(words)
@@ -31,16 +34,17 @@ class NaiveBayes:
         return self
 
     def explain(self, text):
+        """Return the prior log-odds and each known token's contribution."""
         if not all(self.documents):
             raise ValueError("fit before prediction")
         total = sum(self.documents)
         prior = math.log(self.documents[1] / total) - math.log(self.documents[0] / total)
         contributions = {}
         words = Counter(tokens(text))
+        denom = [sum(c.values()) + self.alpha * len(self.vocabulary) for c in self.counts]
         for word, count in words.items():
             if word not in self.vocabulary:
                 continue
-            denom = [sum(c.values()) + self.alpha * len(self.vocabulary) for c in self.counts]
             contributions[word] = count * (
                 math.log((self.counts[1][word] + self.alpha) / denom[1])
                 - math.log((self.counts[0][word] + self.alpha) / denom[0]))
